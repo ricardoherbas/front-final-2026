@@ -1,7 +1,11 @@
+
 # Etapa 1: Construcción del frontend
 FROM node:22-alpine AS build
 
 WORKDIR /app
+
+# Variable pública de la API, recibida desde Railway
+ARG VITE_API_URL
 
 # Copiar configuración y dependencias
 COPY package*.json ./
@@ -13,7 +17,7 @@ RUN npm ci
 # Copiar el código fuente
 COPY . .
 
-# Compilar la aplicación
+# Compilar la aplicación con la URL de Railway
 RUN npm run build
 
 # Etapa 2: Servidor web
