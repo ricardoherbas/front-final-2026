@@ -22,3 +22,7 @@ npm-debug.log*
 # Sistema
 .DS_Store
 Thumbs.db
+*.patch
+# Resultados de Playwright
+test-results/
+playwright-report/
