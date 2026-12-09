@@ -1,12 +1,7 @@
-
 # Etapa 1: Construcción del frontend
 FROM node:22-alpine AS build
 
 WORKDIR /app
-
-# Variable pública de la API, recibida desde Railway
-ARG VITE_API_URL
-ENV VITE_API_URL=${VITE_API_URL}
 
 # Copiar configuración y dependencias
 COPY package*.json ./
@@ -18,7 +13,14 @@ RUN npm ci
 # Copiar el código fuente
 COPY . .
 
-# Compilar la aplicación con la URL de Railway
+# Variables de entorno de Vite
+ARG VITE_API_URL=http://localhost:3000
+ARG VITE_RECAPTCHA_SITE_KEY
+
+ENV VITE_API_URL=${VITE_API_URL}
+ENV VITE_RECAPTCHA_SITE_KEY=${VITE_RECAPTCHA_SITE_KEY}
+
+# Compilar la aplicación
 RUN npm run build
 
 # Etapa 2: Servidor web
