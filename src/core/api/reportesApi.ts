@@ -4,13 +4,11 @@ import type { ErrorApi } from '@/core/types/api.types';
 
 type Filtros = Record<string, unknown>;
 
-export type FormatoReporte = 'xlsx' | 'csv' | 'pdf';
-
 /**
- * Contrato del backend (todas las entidades con listado):
- *   GET /api/<ruta>/reporte?<mismos filtros del listado>&formato=xlsx|csv|pdf
- * El nombre del archivo viaja en Content-Disposition (el backend lo expone por CORS);
- * si no llegara, se usa un nombre de respaldo.
+ * Contrato real del backend (solo turnos, asignaciones y pagos):
+ *   GET /api/<ruta>/reporte?<mismos filtros del listado>  ->  .xlsx
+ * El nombre del archivo viaja en Content-Disposition, pero el backend no lo expone
+ * por CORS (sin exposedHeaders), por eso hay un nombre de respaldo.
  */
 export const rutaExportacion = (ruta: string) => `/${ruta}/reporte`;
 
@@ -44,21 +42,17 @@ async function mensajeDeErrorBlob(error: unknown): Promise<Error> {
   return error instanceof Error ? error : new Error('No se pudo generar el reporte');
 }
 
-export async function descargarReporte(
-  ruta: string,
-  filtros: Filtros,
-  formato: FormatoReporte = 'xlsx',
-): Promise<void> {
+export async function descargarReporte(ruta: string, filtros: Filtros): Promise<void> {
   try {
     const respuesta = await httpClient.get<Blob>(rutaExportacion(ruta), {
-      params: { ...filtrosParaExportar(filtros), formato },
+      params: filtrosParaExportar(filtros),
       responseType: 'blob',
     });
 
     const fecha = new Date().toISOString().slice(0, 10);
     const nombre =
       nombreDesdeCabecera(respuesta.headers['content-disposition']) ??
-      `${ruta}-${fecha}.${formato}`;
+      `${ruta}-${fecha}.xlsx`;
 
     const url = URL.createObjectURL(respuesta.data);
     const enlace = document.createElement('a');
