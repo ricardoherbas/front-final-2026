@@ -1,99 +1,41 @@
-# front-final-2026
+# frontend-f-2026
 
-Frontend del trabajo final 2026: un sistema de gestión para un servicio de **cuidado de pacientes** (cuidadoras, turnos, tratamientos, partes diarios, pagos y comunicación con familiares). Consume la API del repositorio `back-final-2026`.
+Frontend del trabajo final 2026: sistema de gestión geriátrica. Está hecho con React 19, TypeScript y Vite. Consume la API del repositorio [`backend-f-2026`](https://github.com/ricardoherbas/backend-f-2026).
 
-Hecho con **React 19**, **TypeScript** y **Vite**.
+Esta guía permite levantar el frontend desde cero. Hay dos formas:
 
----
+- **Opción A: modo desarrollo** (Vite).
+- **Opción B: Docker** (build estático servido con Nginx).
 
-## Índice
-
-1. [Funcionalidades](#1-funcionalidades)
-2. [Roles y permisos](#2-roles-y-permisos)
-3. [Stack tecnológico](#3-stack-tecnológico)
-4. [Requisitos](#4-requisitos)
-5. [Instalación](#5-instalación)
-6. [Variables de entorno](#6-variables-de-entorno)
-7. [Levantar el proyecto](#7-levantar-el-proyecto)
-8. [Probar que funciona](#8-probar-que-funciona)
-9. [Scripts disponibles](#9-scripts-disponibles)
-10. [Estructura del proyecto](#10-estructura-del-proyecto)
-11. [Problemas frecuentes](#11-problemas-frecuentes)
-12. [Equipo](#12-equipo)
+> **Antes de empezar:** el backend tiene que estar levantado. Seguí el README de `backend-f-2026` y anotá la URL donde queda disponible (por ejemplo `http://localhost:3000`).
 
 ---
 
-## 1. Funcionalidades
+## 1. Requisitos
 
-| Módulo | Descripción |
-|---|---|
-| **Autenticación** | Login, registro de familiares, recuperación y restablecimiento de contraseña (JWT). |
-| **Inicio** | Panel con estadísticas, partes recientes y pagos por cobrar. |
-| **Usuarios** | Alta y administración de usuarios del sistema. |
-| **Pacientes** | Alta, ficha, edición y listado de pacientes. |
-| **Familiares** | Gestión de familiares de los pacientes. |
-| **Vínculos y QR** | Vínculos familiar–paciente, con códigos QR. |
-| **Cuidadoras** | Alta, ficha y edición de cuidadoras. |
-| **Turnos** | Gestión de turnos de cuidado. |
-| **Asignaciones** | Asignación de cuidadoras a pacientes. |
-| **Medicamentos** | Catálogo de medicamentos. |
-| **Tratamientos** | Tratamientos asociados a cada paciente. |
-| **Partes diarios** | Registro diario de la atención de cada paciente. |
-| **Pagos** | Registro y cobro de pagos. |
-| **Perfil** | Datos del usuario logueado. |
-| **Exportación** | Exportación de reportes a Excel desde los listados. |
-
-## 2. Roles y permisos
-
-El acceso a cada pantalla depende del rol. Las rutas y permisos se definen en un único lugar: `src/app/router/routes.config.tsx`.
-
-| Sección | Administrador | Secretaria | Cuidadora | Familiar |
-|---|:-:|:-:|:-:|:-:|
-| Inicio, Pacientes (ver), Tratamientos (ver), Partes diarios (ver), Perfil | Sí | Sí | Sí | Sí |
-| Usuarios, Familiares, Vínculos y QR, Cuidadoras | Sí | Sí | No | No |
-| Turnos, Asignaciones, Medicamentos | Sí | Sí | Sí | No |
-| Pagos (ver) | Sí | Sí | No | Sí |
-| Crear/editar pacientes, tratamientos y pagos | Sí | Sí | No | No |
-| Crear/editar partes diarios | Sí | Sí | Sí | No |
-
-> Los roles replican los `verificarRol(...)` del backend.
-
-## 3. Stack tecnológico
-
-- **React 19** + **TypeScript 6**
-- **Vite** como bundler y servidor de desarrollo
-- **React Router 7** para el enrutamiento (con carga diferida de páginas)
-- **TanStack Query** para el manejo de datos del servidor
-- **React Hook Form** + **Zod** para formularios y validaciones
-- **Axios** como cliente HTTP
-- **qrcode.react** para los códigos QR
-- **ESLint** + **Husky** (el lint corre en cada commit)
-- **Docker** + **Nginx** para producción
-
-## 4. Requisitos
-
-| Herramienta | Modo desarrollo | Docker |
+| Herramienta | Opción A (desarrollo) | Opción B (Docker) |
 |---|---|---|
 | Git | Sí | Sí |
 | Node.js 22 o superior y npm | Sí | No |
 | Docker | No | Sí |
 
-> **Antes de empezar:** el backend tiene que estar levantado. Seguí el README de `back-final-2026` y anotá la URL donde queda disponible (por ejemplo `http://localhost:3000`).
-
-## 5. Instalación
+## 2. Clonar el repositorio
 
 ```bash
-git clone https://github.com/ricardoherbas/front-final-2026.git
-cd front-final-2026
+git clone https://github.com/ricardoherbas/frontend-f-2026.git
+cd frontend-f-2026
 ```
 
-## 6. Variables de entorno
+## 3. Variable de entorno `VITE_API_URL`
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
-| `VITE_API_URL` | Sí (ver nota) | URL donde corre el backend, **sin `/api` al final**. El frontend agrega `/api` automáticamente. |
+| `VITE_API_URL` | No (ver nota) | **URL donde está corriendo el backend**, sin `/api` al final. El frontend le agrega `/api` automáticamente. |
+| `VITE_RECAPTCHA_SITE_KEY` | Sí | Clave **pública** (site key) de Google reCAPTCHA v2 casilla. Sin ella, el login y el registro muestran un aviso y no se pueden enviar. La clave secreta va en el backend (`RECAPTCHA_SECRET_KEY`). |
 
-Esa URL se abre desde el navegador de quien usa la aplicación, así que tiene que ser accesible desde ese navegador.
+`VITE_API_URL` debe apuntar a la URL donde esté corriendo el backend. Esa URL se abre desde el navegador de quien usa la aplicación, así que tiene que ser accesible desde ese navegador.
+
+Ejemplos:
 
 | Dónde corre el backend | Valor de `VITE_API_URL` |
 |---|---|
@@ -103,33 +45,53 @@ Esa URL se abre desde el navegador de quien usa la aplicación, así que tiene q
 
 Reglas:
 
-- Sin barra final y sin `/api`. Correcto: `http://localhost:3000`. Incorrecto: `http://localhost:3000/api` o `http://localhost:3000/`.
+- Escribila **sin barra final** y **sin `/api`**. Correcto: `http://localhost:3000`. Incorrecto: `http://localhost:3000/api` o `http://localhost:3000/`.
 - Si no se define, el frontend usa `http://localhost:3000` por defecto.
-- Vite lee la variable **al iniciar o al compilar**. Si la cambiás, reiniciá `npm run dev` o reconstruí la imagen.
+- Vite lee la variable **al iniciar o al compilar**. Si la cambiás, reiniciá `npm run dev` o volvé a construir la imagen.
 
-El backend también necesita conocer la URL de este frontend en su variable `FRONTEND_URL` (se usa para armar el enlace de recuperación de contraseña). Debe coincidir con la URL donde abras el frontend, por ejemplo `http://localhost:5173` en desarrollo.
+### Relación con el backend (CORS)
 
-## 7. Levantar el proyecto
+El backend solo acepta peticiones del origen que figure en su variable `FRONTEND_URL`. Esa variable **debe coincidir exactamente** con la URL desde la que abrís este frontend: esquema, dominio y puerto, sin barra final.
+
+| Cómo abrís el frontend | `FRONTEND_URL` del backend |
+|---|---|
+| Modo desarrollo (Vite) | `http://localhost:5173` |
+| Docker con `-p 5173:80` | `http://localhost:5173` |
+| Vercel u otro hosting | `https://mi-app.vercel.app` |
+
+Si no coinciden, el navegador bloquea las peticiones y el login falla con un error de red. `FRONTEND_URL` también se usa para armar el enlace del correo de recuperación de contraseña.
+
+---
+
+## 4. Levantar el proyecto
 
 ### Opción A: modo desarrollo
 
+**4.A.1. Instalar dependencias**
+
 ```bash
-# 1. Instalar dependencias
 npm install
-
-# 2. Crear el archivo .env
-cp .env.example .env
-
-# 3. Iniciar el servidor de desarrollo
-npm run dev
 ```
 
 (El repositorio incluye un `.npmrc` con `legacy-peer-deps=true`; se aplica solo.)
 
-Editá `.env` con la URL de tu backend:
+**4.A.2. Crear el archivo `.env`**
+
+```bash
+cp .env.example .env
+```
+
+Editá `.env` y poné la URL de tu backend y la clave pública de reCAPTCHA:
 
 ```env
 VITE_API_URL=http://localhost:3000
+VITE_RECAPTCHA_SITE_KEY=clave_publica_de_recaptcha
+```
+
+**4.A.3. Iniciar el servidor de desarrollo**
+
+```bash
+npm run dev
 ```
 
 Abrí en el navegador la dirección que muestra la consola, normalmente **http://localhost:5173**.
@@ -138,107 +100,150 @@ Abrí en el navegador la dirección que muestra la consola, normalmente **http:/
 
 El `Dockerfile` compila la aplicación (Node 22) y la sirve con Nginx en el puerto 80 del contenedor.
 
-```bash
-# Construir la imagen
-docker build -t front-final-2026 .
+**4.B.1. Construir la imagen**
 
-# Ejecutar el contenedor
-docker run -d --name front_final_app -p 5173:80 front-final-2026
+```bash
+docker build -t frontend-f-2026 \
+  --build-arg VITE_API_URL=http://localhost:3000 \
+  --build-arg VITE_RECAPTCHA_SITE_KEY=clave_publica_de_recaptcha .
 ```
 
-Abrí **http://localhost:5173** (podés cambiar `5173` por otro puerto libre).
+**4.B.2. Ejecutar el contenedor**
+
+```bash
+docker run -d --name frontend_f_app -p 5173:80 frontend-f-2026
+```
+
+Abrí **http://localhost:5173** (podés cambiar `5173` por otro puerto libre de tu máquina; en ese caso, actualizá también `FRONTEND_URL` en el backend).
 
 Para detenerlo y eliminarlo:
 
 ```bash
-docker stop front_final_app && docker rm front_final_app
+docker stop frontend_f_app && docker rm frontend_f_app
 ```
 
-> **Limitación actual con Docker:** `VITE_API_URL` se incorpora a la app en el momento de **compilar**, y el `Dockerfile` no recibe esa variable (además, `.dockerignore` excluye el `.env`). Por eso la imagen siempre apunta a `http://localhost:3000`. Funciona si el backend corre en la misma máquina, en el puerto `3000`. Si está en otra URL, usá la Opción A o ajustá el `Dockerfile` para aceptar `VITE_API_URL` como argumento de build.
+> Las variables `VITE_*` se incorporan a la aplicación en el momento de **compilar**, por eso se pasan con `--build-arg` al construir la imagen (el `.dockerignore` excluye el `.env`). Si no pasás `VITE_API_URL`, la imagen apunta a `http://localhost:3000`; sin `VITE_RECAPTCHA_SITE_KEY`, el reCAPTCHA no se muestra. Si cambiás alguna, volvé a construir la imagen.
 
 ### Despliegue en Vercel
 
-El repo incluye `vercel.json` con la redirección de todas las rutas a `index.html`, necesaria para que funcione el enrutado del lado del cliente. Recordá definir `VITE_API_URL` en las variables de entorno del proyecto en Vercel.
+El repositorio incluye `vercel.json`, que redirige todas las rutas a `index.html` (necesario para una aplicación de una sola página). Al importar el proyecto en Vercel, definí `VITE_API_URL` (URL pública del backend) y `VITE_RECAPTCHA_SITE_KEY` en *Settings → Environment Variables* y volvé a desplegar. En el backend, `FRONTEND_URL` tiene que ser la URL que te da Vercel.
 
-## 8. Probar que funciona
+---
+
+## 5. Probar que funciona
 
 1. Con el backend levantado, abrí el frontend en el navegador.
 2. Entrá a `/login`.
-3. Iniciá sesión con el **email y la contraseña del administrador inicial**, definidos en `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env` de `back-final-2026` (el administrador se crea con `npm run seed`; ver ese README).
+3. Iniciá sesión con una de las cuentas de prueba que carga `database/init.sql` del backend. **Todas usan la contraseña `123456789`.**
 
-## 9. Scripts disponibles
+| Rol | Email |
+|---|---|
+| administrador | `admin@geriatrico.com` |
+| secretaria | `laura@geriatrico.com` |
+| cuidadora | `ana@geriatrico.com` |
+| familiar | `pedro@familia.com` |
+
+(El backend incluye más cuentas de prueba; ver su README.)
+
+También podés entrar con el administrador que se crea con `npm run seed` en el backend, usando `ADMIN_EMAIL` y `ADMIN_PASSWORD` de su `.env`.
+
+> Las cuentas de prueba son solo para desarrollo. No las uses en un entorno real.
+
+Si el login responde con error de red, revisá el paso 8.
+
+---
+
+## 6. Qué puede hacer cada rol
+
+La sesión se guarda con un token JWT que el frontend envía en cada petición. Si el token vence, la sesión se cierra sola. El menú lateral y las rutas muestran solo lo que corresponde a cada rol, con los mismos permisos que aplica el backend.
+
+| Sección | Ruta | administrador | secretaria | cuidadora | familiar |
+|---|---|:-:|:-:|:-:|:-:|
+| Inicio (panel con estadísticas) | `/inicio` | ✔ | ✔ | ✔ | ✔ |
+| Usuarios | `/usuarios` | ✔ | ✔ (solo cuidadoras) | | |
+| Pacientes | `/pacientes` | ✔ | ✔ | ✔ (lectura) | ✔ (lectura) |
+| Familiares | `/familiares` | ✔ | ✔ | | |
+| Vínculos y QR | `/vinculos-familiares` | ✔ | ✔ | | |
+| Cuidadoras | `/cuidadoras` | ✔ | ✔ | | |
+| Turnos | `/turnos` | ✔ | ✔ | ✔ (lectura) | |
+| Asignaciones | `/asignaciones` | ✔ | ✔ | ✔ (lectura) | |
+| Medicamentos | `/medicamentos` | ✔ | ✔ | ✔ (lectura) | |
+| Tratamientos | `/tratamientos` | ✔ | ✔ | ✔ (lectura) | ✔ (lectura) |
+| Partes diarios | `/partes-diarios` | ✔ | ✔ | ✔ (crea y edita) | ✔ (lectura) |
+| Pagos | `/pagos` | ✔ | ✔ | | ✔ (lectura) |
+| Mi perfil | `/perfil` | ✔ | ✔ | ✔ | ✔ |
+
+Rutas públicas (sin iniciar sesión):
+
+| Ruta | Para qué sirve |
+|---|---|
+| `/login` | Inicio de sesión (con reCAPTCHA). |
+| `/registro` | Registro de un familiar con su código de vinculación (con reCAPTCHA). |
+| `/verificar-email?email=...` | Ingreso del código de 6 dígitos que llega por correo para activar la cuenta. |
+| `/recuperar-password` | Pide el correo de recuperación de contraseña. |
+| `/restablecer-password?token=...` | Pantalla a la que llega el enlace del correo. |
+
+### Funcionalidades destacadas
+
+- **Panel de inicio** con tarjetas de estadísticas según el rol, pagos por cobrar y partes diarios recientes.
+- **Vínculos y QR:** la institución genera un código de vinculación para cada familiar y lo muestra como código QR. El QR abre `/registro?codigo=<código>` con el código ya cargado.
+- **Exportación a Excel (`.xlsx`)** desde los listados de **turnos, asignaciones y pagos**. Exporta todos los registros que cumplen los filtros aplicados, sin paginar.
+- **Listados** con paginación, búsqueda, filtros y orden.
+- **Formularios** validados con React Hook Form y Zod.
+
+---
+
+## 7. Estructura del proyecto
+
+```
+src/
+  main.tsx              Punto de entrada
+  app/                  App, proveedores y router (rutas y permisos en routes.config.tsx)
+  core/
+    api/                Cliente HTTP (Axios), CRUD genérico, paginación, errores y reportes
+    auth/               Manejo de sesión y token
+    permissions/        Roles y etiquetas
+    types/              Tipos compartidos
+  features/             Un módulo por sección: pages, components, hooks, services, validators
+    asignaciones, auth, cuidadoras, familiares, inicio, medicamentos, pacientes,
+    pagos, partes-diarios, perfil, personas, tratamientos, turnos, usuarios,
+    vinculos-familiares
+  shared/               Componentes, hooks, layouts y utilidades reutilizables
+  styles/               Estilos globales
+```
+
+Las rutas y los permisos de cada rol están en un único archivo, `src/app/router/routes.config.tsx`. Lo leen el router, la protección de rutas y el menú lateral.
+
+Tecnologías principales: React 19, TypeScript, Vite, React Router, TanStack Query, Axios, React Hook Form, Zod y qrcode.react.
+
+---
+
+## 8. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| Error de red o `Network Error` al iniciar sesión | El backend no está levantado, o `VITE_API_URL` no apunta a él. Verificá la URL abriéndola en el navegador y reiniciá `npm run dev` tras cambiar el `.env`. |
+| Error de CORS en la consola del navegador | `FRONTEND_URL` del backend no coincide exactamente con la URL del frontend (esquema, dominio, puerto, sin barra final). Corregila y reiniciá el backend. |
+| Las peticiones van a `.../api/api/...` | `VITE_API_URL` termina en `/api`. Quitalo. |
+| Cambié `.env` y no se nota | Vite lee el `.env` al iniciar. Detené y volvé a ejecutar `npm run dev` (o reconstruí la imagen). |
+| El enlace de recuperación de contraseña del correo no abre esta aplicación | `FRONTEND_URL` del backend no coincide con la URL real del frontend. |
+| `401 Email o contraseña incorrectos` | Las credenciales no coinciden. Con las cuentas de prueba la contraseña es `123456789`. Si usás el admin del `.env`, falta ejecutar `npm run seed` en el backend. |
+| Al recargar una ruta aparece 404 | En Docker, `nginx.conf` ya redirige todo a `index.html`. En Vercel está en `vercel.json`. En otros hostings, configurá esa redirección. |
+| Me saca de la sesión sola | El token venció. Volvé a iniciar sesión. |
+| `port is already allocated` | Usá otro puerto en `-p <puerto>:80` y actualizá `FRONTEND_URL` en el backend. |
+| El login o el registro muestran «Falta configurar VITE_RECAPTCHA_SITE_KEY» | Definí `VITE_RECAPTCHA_SITE_KEY` en el `.env` (o con `--build-arg` en Docker) y reiniciá o reconstruí. |
+| `403 Tenés que verificar tu email` | La cuenta se registró pero no confirmó el código. La app te lleva sola a `/verificar-email`. |
+| `npm install` falla por dependencias | Usá Node 22 o superior. El `.npmrc` del repositorio ya activa `legacy-peer-deps`. |
+
+## 9. Otros comandos
 
 ```bash
-npm run dev         # servidor de desarrollo (Vite)
 npm run build       # chequea tipos y genera la versión de producción en dist/
 npm run preview     # sirve dist/ localmente para probar la compilación
 npm run typecheck   # revisa los tipos con TypeScript
 npm run lint        # revisa el código con ESLint
+npm test            # corre los tests (Vitest + Testing Library)
+npm run test:watch  # tests en modo observación
 ```
 
-Husky ejecuta `npm run lint` antes de cada commit.
-
-## 10. Estructura del proyecto
-
-```
-src/
-├── app/                  # Configuración de la app
-│   ├── App.tsx
-│   ├── providers.tsx
-│   └── router/           # Rutas, ProtectedRoute y config de permisos
-├── core/                 # Lógica transversal
-│   ├── api/              # Cliente HTTP (Axios), errores, paginación, reportes
-│   ├── auth/             # AuthProvider, useAuth, manejo del token
-│   ├── permissions/      # Roles
-│   └── types/            # Tipos compartidos
-├── features/             # Un directorio por módulo
-│   ├── asignaciones/
-│   ├── auth/
-│   ├── cuidadoras/
-│   ├── familiares/
-│   ├── inicio/
-│   ├── medicamentos/
-│   ├── pacientes/
-│   ├── pagos/
-│   ├── partes-diarios/
-│   ├── perfil/
-│   ├── personas/
-│   ├── tratamientos/
-│   ├── turnos/
-│   ├── usuarios/
-│   └── vinculos-familiares/
-├── shared/               # Componentes reutilizables (DataTable, FormField, Header, ...)
-└── main.tsx
-```
-
-Cada módulo de `features/` sigue la misma organización interna:
-
-```
-<modulo>/
-├── adapters/       # Transforman datos de la API al formato del front
-├── components/     # Formularios y modales del módulo
-├── hooks/          # Hooks de datos (TanStack Query)
-├── interfaces/     # Tipos TypeScript
-├── pages/          # Pantallas (listado, detalle, formulario)
-├── services/       # Llamadas a la API
-└── validators/     # Esquemas Zod
-```
-
-El alias `@` apunta a `src/` (por ejemplo `import { ... } from '@/core/auth/useAuth'`).
-
-## 11. Problemas frecuentes
-
-| Síntoma | Causa y solución |
-|---|---|
-| Error de red o `Network Error` al iniciar sesión | El backend no está levantado o `VITE_API_URL` no apunta a él. Verificá la URL en el navegador y reiniciá `npm run dev` tras cambiar el `.env`. |
-| Las peticiones van a `.../api/api/...` | `VITE_API_URL` termina en `/api`. Quitalo. |
-| Cambié `.env` y no se nota | Vite lee el `.env` al iniciar. Detené y volvé a ejecutar `npm run dev` (o reconstruí la imagen). |
-| El enlace de recuperación de contraseña no abre esta app | `FRONTEND_URL` del backend no coincide con la URL real del frontend. |
-| `401 Email o contraseña incorrectos` | El administrador no fue creado (falta `npm run seed` en el backend) o las credenciales no coinciden con `ADMIN_*`. |
-| Al recargar una ruta aparece 404 | En Docker, `nginx.conf` ya redirige todo a `index.html`. En otros hostings configurá esa redirección (en Vercel ya está en `vercel.json`). |
-| `port is already allocated` | Usá otro puerto en `-p <puerto>:80`. |
-| Me desloguea solo | El token venció o es inválido (el front cierra la sesión ante un `401`). Volvé a iniciar sesión. |
-
-## 12. Equipo
-
-Proyecto desarrollado por **Ricardo Herbas**, **Celina Vega** y **Gonzalo Herrera**.
+Al hacer un commit, Husky ejecuta `npm run lint` automáticamente; si hay errores de lint, el commit se frena.
