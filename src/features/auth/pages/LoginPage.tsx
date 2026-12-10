@@ -88,9 +88,6 @@ export default function LoginPage() {
 
       <div className="acceso-pie">
         <Link to="/recuperar-password">Olvidé mi contraseña</Link>
-        <span>
-          ¿Sos familiar y tenés un código? <Link to="/registro">Crear mi cuenta</Link>
-        </span>
       </div>
     </>
   );
