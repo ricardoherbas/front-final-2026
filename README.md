@@ -1,29 +1,33 @@
-# frontend-f-2026
+# front-final-2026
 
-Frontend del trabajo final 2026: sistema de gestión geriátrica. Está hecho con React 19, TypeScript y Vite. Consume la API del repositorio [`backend-f-2026`](https://github.com/ricardoherbas/backend-f-2026).
+Frontend del trabajo final 2026: sistema de gestión geriátrica. Está hecho con React 19, TypeScript y Vite. Consume la API del repositorio [`back-final-2026`](https://github.com/ricardoherbas/back-final-2026).
 
-Esta guía permite levantar el frontend desde cero. Hay dos formas:
+Esta guía permite levantar el frontend desde cero. Hay tres formas:
 
 - **Opción A: modo desarrollo** (Vite).
 - **Opción B: Docker** (build estático servido con Nginx).
+- **Opción C: Docker Compose** (lo mismo que la B, con un solo comando).
 
-> **Antes de empezar:** el backend tiene que estar levantado. Seguí el README de `backend-f-2026` y anotá la URL donde queda disponible (por ejemplo `http://localhost:3000`).
+> **Antes de empezar:** el backend tiene que estar levantado. Seguí el README de `back-final-2026` y anotá la URL donde queda disponible (por ejemplo `http://localhost:3000`).
 
 ---
 
 ## 1. Requisitos
 
-| Herramienta | Opción A (desarrollo) | Opción B (Docker) |
+| Herramienta | Opción A (desarrollo) | Opciones B y C (Docker) |
 |---|---|---|
 | Git | Sí | Sí |
 | Node.js 22 o superior y npm | Sí | No |
-| Docker | No | Sí |
+| Docker (y Docker Compose para la C) | No | Sí |
+
+Para correr los tests e2e (ver sección 9) también hace falta Node.js, Playwright y un navegador.
 
 ## 2. Clonar el repositorio
 
 ```bash
-git clone https://github.com/ricardoherbas/frontend-f-2026.git
-cd frontend-f-2026
+git clone https://github.com/ricardoherbas/front-final-2026.git
+cd front-final-2026
+git checkout dev-final
 ```
 
 ## 3. Variable de entorno `VITE_API_URL`
@@ -103,7 +107,7 @@ El `Dockerfile` compila la aplicación (Node 22) y la sirve con Nginx en el puer
 **4.B.1. Construir la imagen**
 
 ```bash
-docker build -t frontend-f-2026 \
+docker build -t front-final-2026 \
   --build-arg VITE_API_URL=http://localhost:3000 \
   --build-arg VITE_RECAPTCHA_SITE_KEY=clave_publica_de_recaptcha .
 ```
@@ -111,7 +115,7 @@ docker build -t frontend-f-2026 \
 **4.B.2. Ejecutar el contenedor**
 
 ```bash
-docker run -d --name frontend_f_app -p 5173:80 frontend-f-2026
+docker run -d --name front_final_app -p 5173:80 front-final-2026
 ```
 
 Abrí **http://localhost:5173** (podés cambiar `5173` por otro puerto libre de tu máquina; en ese caso, actualizá también `FRONTEND_URL` en el backend).
@@ -119,10 +123,27 @@ Abrí **http://localhost:5173** (podés cambiar `5173` por otro puerto libre de 
 Para detenerlo y eliminarlo:
 
 ```bash
-docker stop frontend_f_app && docker rm frontend_f_app
+docker stop front_final_app && docker rm front_final_app
 ```
 
 > Las variables `VITE_*` se incorporan a la aplicación en el momento de **compilar**, por eso se pasan con `--build-arg` al construir la imagen (el `.dockerignore` excluye el `.env`). Si no pasás `VITE_API_URL`, la imagen apunta a `http://localhost:3000`; sin `VITE_RECAPTCHA_SITE_KEY`, el reCAPTCHA no se muestra. Si cambiás alguna, volvé a construir la imagen.
+
+### Opción C: Docker Compose
+
+El repositorio incluye `docker-compose.yaml`, que construye la imagen y publica la aplicación en **http://localhost:5173**. Lee `VITE_API_URL` y `VITE_RECAPTCHA_SITE_KEY` del entorno o del archivo `.env` (si `VITE_API_URL` no está definida, usa `http://localhost:3000`).
+
+```bash
+cp .env.example .env     # completá VITE_API_URL y VITE_RECAPTCHA_SITE_KEY
+docker compose up -d --build
+```
+
+Para detenerlo:
+
+```bash
+docker compose down
+```
+
+> Igual que en la Opción B, si cambiás las variables hay que volver a construir (`--build`).
 
 ### Despliegue en Vercel
 
@@ -185,9 +206,10 @@ Rutas públicas (sin iniciar sesión):
 
 ### Funcionalidades destacadas
 
-- **Panel de inicio** con tarjetas de estadísticas según el rol, pagos por cobrar y partes diarios recientes.
+- **Panel de inicio** con tarjetas de estadísticas según el rol, gráficos (Recharts), pagos por cobrar y partes diarios recientes.
 - **Vínculos y QR:** la institución genera un código de vinculación para cada familiar y lo muestra como código QR. El QR abre `/registro?codigo=<código>` con el código ya cargado.
-- **Exportación a Excel (`.xlsx`)** desde los listados de **turnos, asignaciones y pagos**. Exporta todos los registros que cumplen los filtros aplicados, sin paginar.
+- **Exportación de listados** en **PDF, Excel (`.xlsx`) y CSV** desde los listados de pacientes, familiares, cuidadoras, turnos, asignaciones, medicamentos, tratamientos, partes diarios y pagos. Exporta todos los registros que cumplen los filtros aplicados, sin paginar.
+- **reCAPTCHA v2** en el login y en el registro.
 - **Listados** con paginación, búsqueda, filtros y orden.
 - **Formularios** validados con React Hook Form y Zod.
 
@@ -210,11 +232,15 @@ src/
     vinculos-familiares
   shared/               Componentes, hooks, layouts y utilidades reutilizables
   styles/               Estilos globales
+  test/
+    unitarios/          Tests de pantallas y rutas (Vitest + Testing Library)
+    integracion/        Tests de integración por módulo
+    e2e/                Tests de extremo a extremo (Playwright)
 ```
 
 Las rutas y los permisos de cada rol están en un único archivo, `src/app/router/routes.config.tsx`. Lo leen el router, la protección de rutas y el menú lateral.
 
-Tecnologías principales: React 19, TypeScript, Vite, React Router, TanStack Query, Axios, React Hook Form, Zod y qrcode.react.
+Tecnologías principales: React 19, TypeScript, Vite, React Router, TanStack Query, Axios, React Hook Form, Zod, Recharts y qrcode.react. Para tests: Vitest, Testing Library y Playwright.
 
 ---
 
@@ -231,19 +257,33 @@ Tecnologías principales: React 19, TypeScript, Vite, React Router, TanStack Que
 | Al recargar una ruta aparece 404 | En Docker, `nginx.conf` ya redirige todo a `index.html`. En Vercel está en `vercel.json`. En otros hostings, configurá esa redirección. |
 | Me saca de la sesión sola | El token venció. Volvé a iniciar sesión. |
 | `port is already allocated` | Usá otro puerto en `-p <puerto>:80` y actualizá `FRONTEND_URL` en el backend. |
-| El login o el registro muestran «Falta configurar VITE_RECAPTCHA_SITE_KEY» | Definí `VITE_RECAPTCHA_SITE_KEY` en el `.env` (o con `--build-arg` en Docker) y reiniciá o reconstruí. |
+| El login o el registro muestran «Falta configurar VITE_RECAPTCHA_SITE_KEY» | Definí `VITE_RECAPTCHA_SITE_KEY` en el `.env` (o con `--build-arg` en Docker, o en el `.env` junto al `docker-compose.yaml`) y reiniciá o reconstruí. |
 | `403 Tenés que verificar tu email` | La cuenta se registró pero no confirmó el código. La app te lleva sola a `/verificar-email`. |
 | `npm install` falla por dependencias | Usá Node 22 o superior. El `.npmrc` del repositorio ya activa `legacy-peer-deps`. |
 
-## 9. Otros comandos
+## 9. Tests y otros comandos
+
+```bash
+npm test                  # tests unitarios y de integración (Vitest)
+npm run test:unit         # solo unitarios (src/test/unitarios)
+npm run test:integration  # solo integración (src/test/integracion)
+npm run test:e2e          # tests e2e con Playwright (ver abajo)
+```
+
+**Tests e2e (Playwright).** Prueban la aplicación real en el navegador, por lo que necesitan el **backend levantado**. Playwright inicia solo el servidor de desarrollo (`npm run dev`) en `http://127.0.0.1:5173`.
+
+- Los tests abren un navegador visible. En el login completan email y contraseña, pero **el reCAPTCHA hay que resolverlo a mano** y apretar «Ingresar» (esperan hasta 150 segundos).
+- Por defecto entran con `admin@geriatrico.com` / `123456789`. Se pueden cambiar con las variables `E2E_EMAIL` y `E2E_PASSWORD`.
+- Para probar contra un frontend ya desplegado, definí `E2E_BASE_URL` (en ese caso no se inicia el servidor local).
+- La primera vez puede hacer falta instalar el navegador: `npx playwright install chromium`.
+
+Otros comandos:
 
 ```bash
 npm run build       # chequea tipos y genera la versión de producción en dist/
 npm run preview     # sirve dist/ localmente para probar la compilación
 npm run typecheck   # revisa los tipos con TypeScript
 npm run lint        # revisa el código con ESLint
-npm test            # corre los tests (Vitest + Testing Library)
-npm run test:watch  # tests en modo observación
 ```
 
 Al hacer un commit, Husky ejecuta `npm run lint` automáticamente; si hay errores de lint, el commit se frena.
